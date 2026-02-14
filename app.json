@@ -2,6 +2,19 @@
   "expo": {
     "name": "Controle de Ferramentas",
     "slug": "controle-ferramentas",
-    "scheme": "controleferramentas"
+    "scheme": "controleferramentas",
+    "icon": "./assets/images/icon.png",
+    "extra": {
+      "eas": {
+        "projectId": "6040de92-6cbe-4fae-be31-99dad50fbec2"
+      }
+    },
+    "android": {
+      "package": "com.washington_pires.controleferramentas",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#005EB8"
+      }
+    }
   }
 }

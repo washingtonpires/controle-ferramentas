@@ -1,4 +1,3 @@
-import { useRouter } from "expo-router";
 import {
   addDoc,
   collection,
@@ -10,6 +9,7 @@ import { useState } from "react";
 import {
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -18,19 +18,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { db } from "../../src/services/firebase";
 
-/* 🔐 SENHA DA ÁREA RESTRITA */
-const SENHA_ADMIN = "1234"; // <<< TROQUE AQUI
+const SENHA_ADMIN = "1234";
 
 export default function Cadastro() {
-  const router = useRouter();
-
-  /* 🔐 CONTROLE DE ACESSO */
   const [senha, setSenha] = useState("");
   const [liberado, setLiberado] = useState(false);
+  const [mostrarLista, setMostrarLista] = useState(false);
 
-  /* 📦 CADASTRO */
   const [nome, setNome] = useState("");
   const [tag, setTag] = useState("");
+  const [ferramentas, setFerramentas] = useState<any[]>([]);
 
   function validarSenha() {
     if (senha !== SENHA_ADMIN) {
@@ -42,82 +39,18 @@ export default function Cadastro() {
     setSenha("");
   }
 
-  async function cadastrarFerramenta() {
-    if (!nome.trim()) {
-      Alert.alert("Informe o nome da ferramenta");
-      return;
-    }
-
-    await addDoc(collection(db, "ferramentas"), {
-      nome,
-      tag: tag || "",
-      status: "disponivel",
-      comQuem: "",
-      motivoManutencao: "",
-    });
-
-    setNome("");
-    setTag("");
-    Alert.alert("Ferramenta cadastrada");
+  async function carregarFerramentas() {
+    const snap = await getDocs(collection(db, "ferramentas"));
+    const lista = snap.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+    setFerramentas(lista);
   }
-
-  async function excluirFerramentas() {
-    Alert.alert(
-      "ATENÇÃO",
-      "Isso irá excluir TODAS as ferramentas cadastradas. Deseja continuar?",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Excluir",
-          style: "destructive",
-          onPress: async () => {
-            const snap = await getDocs(collection(db, "ferramentas"));
-
-            for (const d of snap.docs) {
-              await deleteDoc(doc(db, "ferramentas", d.id));
-            }
-
-            Alert.alert("Todas as ferramentas foram excluídas");
-          },
-        },
-      ],
-    );
-  }
-
-  /* ===== UI ===== */
-
-  return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Cadastro de Ferramentas</Text>
-
-      {/* 🔐 TELA DE SENHA */}
-      {!liberado && (
-        <View style={styles.box}>
-          <Text style={styles.label}>Senha de acesso</Text>
-          <TextInput
-            style={styles.input}
-            value={senha}
-            onChangeText={setSenha}
-            secureTextEntry
-          />
-          <Pressable style={styles.btn} onPress={validarSenha}>
-            <Text style
-
-
-export default function Cadastro() {
-  const router = useRouter();
-
-  const [nome, setNome] = useState("");
-  const [tag, setTag] = useState("");
 
   async function salvar() {
-    if (!nome.trim()) {
-      Alert.alert("Informe o nome da ferramenta");
-      return;
-    }
-
-    if (!tag.trim()) {
-      Alert.alert("Informe o TAG da ferramenta");
+    if (!nome.trim() || !tag.trim()) {
+      Alert.alert("Preencha todos os campos");
       return;
     }
 
@@ -130,36 +63,98 @@ export default function Cadastro() {
       createdAt: new Date(),
     });
 
-    Alert.alert("Sucesso", "Ferramenta cadastrada!");
     setNome("");
     setTag("");
-    router.replace("/disponiveis");
+    Alert.alert("Ferramenta cadastrada");
+  }
+
+  function excluirFerramenta(id: string) {
+    Alert.alert("Excluir", "Deseja realmente excluir esta ferramenta?", [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Excluir",
+        style: "destructive",
+        onPress: async () => {
+          await deleteDoc(doc(db, "ferramentas", id));
+          carregarFerramentas();
+        },
+      },
+    ]);
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>➕ Cadastro de ferramenta</Text>
+      <ScrollView>
+        <Text style={styles.title}>🔐 Área Administrativa</Text>
 
-      <Text>Nome da ferramenta</Text>
-      <TextInput
-        style={styles.input}
-        value={nome}
-        onChangeText={setNome}
-        placeholder="Ex: Furadeira"
-      />
+        {!liberado && (
+          <>
+            <Text>Digite a senha</Text>
+            <TextInput
+              style={styles.input}
+              value={senha}
+              onChangeText={setSenha}
+              secureTextEntry
+              placeholder="Senha"
+            />
+            <Pressable style={styles.btn} onPress={validarSenha}>
+              <Text style={styles.btnText}>Entrar</Text>
+            </Pressable>
+          </>
+        )}
 
-      <Text>TAG (identificação)</Text>
-      <TextInput
-        style={styles.input}
-        value={tag}
-        onChangeText={setTag}
-        placeholder="Ex: BH-FUR-001"
-        autoCapitalize="characters"
-      />
+        {liberado && (
+          <>
+            <Text style={styles.subtitle}>➕ Cadastro</Text>
 
-      <Pressable style={styles.btn} onPress={salvar}>
-        <Text style={styles.btnText}>Salvar</Text>
-      </Pressable>
+            <TextInput
+              style={styles.input}
+              value={nome}
+              onChangeText={setNome}
+              placeholder="Nome da ferramenta"
+            />
+
+            <TextInput
+              style={styles.input}
+              value={tag}
+              onChangeText={setTag}
+              placeholder="TAG"
+              autoCapitalize="characters"
+            />
+
+            <Pressable style={styles.btn} onPress={salvar}>
+              <Text style={styles.btnText}>Salvar</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.btnSecondary}
+              onPress={() => {
+                setMostrarLista(!mostrarLista);
+                if (!mostrarLista) carregarFerramentas();
+              }}
+            >
+              <Text style={styles.btnText}>🔧 Gerenciar Ferramentas</Text>
+            </Pressable>
+
+            {mostrarLista &&
+              ferramentas.map((item) => (
+                <View key={item.id} style={styles.item}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.nome}>{item.nome}</Text>
+                    <Text>{item.tag}</Text>
+                  </View>
+
+                  <Pressable
+                    style={styles.btnDelete}
+                    onPress={() => excluirFerramenta(item.id)}
+                  >
+                    <Text style={styles.btnText}>Excluir</Text>
+                  </Pressable>
+                </View>
+              ))}
+          </>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -167,24 +162,50 @@ export default function Cadastro() {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
   title: { fontSize: 20, fontWeight: "bold", marginBottom: 20 },
-
+  subtitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginTop: 20,
+    marginBottom: 10,
+  },
   input: {
     borderWidth: 1,
     borderColor: "#ccc",
     borderRadius: 8,
     padding: 12,
-    marginBottom: 15,
+    marginBottom: 10,
   },
-
   btn: {
     backgroundColor: "#005EB8",
-    padding: 14,
+    padding: 12,
     borderRadius: 8,
-    marginTop: 10,
+    marginBottom: 10,
+  },
+  btnSecondary: {
+    backgroundColor: "#444",
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 15,
+  },
+  btnDelete: {
+    backgroundColor: "#d32f2f",
+    padding: 8,
+    borderRadius: 6,
   },
   btnText: {
     color: "#fff",
-    textAlign: "center",
     fontWeight: "bold",
+    textAlign: "center",
   },
+  item: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 10,
+    borderWidth: 1,
+    borderColor: "#eee",
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  nome: { fontWeight: "bold" },
 });

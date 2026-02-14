@@ -188,8 +188,14 @@ export default function DetalheFerramenta() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: {
+    flex: 1,
+    padding: 20,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: "#f2f2f2",
+  },
 
   back: { flexDirection: "row", alignItems: "center", marginBottom: 15 },
   backText: { marginLeft: 6 },
